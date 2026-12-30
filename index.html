@@ -664,6 +664,7 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
       <button class="workspace-tab" data-pane="handover">Handover &amp; History</button>
       <button class="workspace-tab" data-pane="library">Schematics Library</button>
       <button class="workspace-tab" data-pane="mechanic">AI Mechanic · Demo</button>
+      <button class="workspace-tab" data-pane="mechanic">AI Mechanic · Demo</button>
 
 
     </nav>
@@ -716,6 +717,45 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
         </div>
         <p id="saveStatus" class="muted">Entries are saved locally in this browser.</p>
       </div>
+      <div id="pane-mechanic" class="workspace-pane">
+  <h2>AI Mechanic · Hydraulic Demo</h2>
+
+  <div class="mechanic-intro">
+    Scripted demo only — no AI is connected. It cannot inspect equipment,
+    confirm a diagnosis, measure live values, or authorize work.
+  </div>
+
+  <p class="mechanic-disclaimer">
+    Only report what you already know. Do not approach, touch, operate, or
+    inspect equipment to answer these questions. Follow site procedures and
+    consult qualified personnel.
+  </p>
+
+  <div class="mechanic-actions">
+    <button id="mechanicHazardButton" class="hazard-shortcut" type="button">
+      Report immediate hazard or injury
+    </button>
+    <button id="mechanicStartButton" class="primary" type="button">
+      Start guided questions
+    </button>
+    <button id="mechanicResetButton" type="button">Clear demo chat</button>
+  </div>
+
+  <div class="mechanic-chat">
+    <div id="mechanicMessages" class="mechanic-messages"
+      role="log" aria-live="polite" aria-label="AI Mechanic demo conversation"></div>
+
+    <form id="mechanicForm" class="mechanic-compose">
+      <div>
+        <label for="mechanicInput">Message</label>
+        <textarea id="mechanicInput" maxlength="1000"
+          placeholder="Ask a general question or answer the current prompt"></textarea>
+      </div>
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </div>
+</div>
+
 
       <div id="pane-diagram" class="workspace-pane">
         <p class="muted">Choose an image or PDF from this device. Image preview supports zoom, pan, and temporary labels. These labels are not saved in handovers.</p>

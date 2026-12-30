@@ -663,6 +663,8 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
       <button class="workspace-tab" data-pane="diagnostics">Diagnostic Log</button>
       <button class="workspace-tab" data-pane="handover">Handover &amp; History</button>
       <button class="workspace-tab" data-pane="library">Schematics Library</button>
+      <button class="workspace-tab" data-pane="mechanic">AI Mechanic · Demo</button>
+
 
     </nav>
 
@@ -762,6 +764,45 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
         </div>
         <p class="notice">This is a record-keeping and keyword-search feature, not a fault diagnosis or repair instruction.</p>
       </div>
+
+      <div id="pane-mechanic" class="workspace-pane">
+  <h2>AI Mechanic · Hydraulic Demo</h2>
+
+  <div class="mechanic-intro">
+    Scripted demo only — no AI is connected. It cannot inspect equipment,
+    confirm a diagnosis, measure live values, or authorize work.
+  </div>
+
+  <p class="mechanic-disclaimer">
+    Only report what you already know. Do not approach, touch, operate, or
+    inspect equipment to answer these questions. Follow site procedures and
+    consult qualified personnel.
+  </p>
+
+  <div class="mechanic-actions">
+    <button id="mechanicHazardButton" class="hazard-shortcut" type="button">
+      Report immediate hazard or injury
+    </button>
+    <button id="mechanicStartButton" class="primary" type="button">
+      Start guided questions
+    </button>
+    <button id="mechanicResetButton" type="button">Clear demo chat</button>
+  </div>
+
+  <div class="mechanic-chat">
+    <div id="mechanicMessages" class="mechanic-messages"
+      role="log" aria-live="polite" aria-label="AI Mechanic demo conversation"></div>
+
+    <form id="mechanicForm" class="mechanic-compose">
+      <div>
+        <label for="mechanicInput">Message</label>
+        <textarea id="mechanicInput" maxlength="1000"
+          placeholder="Ask a general question or answer the current prompt"></textarea>
+      </div>
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </div>
+</div>
 
       <div id="pane-handover" class="workspace-pane">
         <div class="two-col">
@@ -994,6 +1035,170 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
       b.classList.toggle("active", b.dataset.pane === name);
     });
   }
+  const mechanicQuestions = [
+    "What symptom was reported? Describe only what you already know.",
+    "Which machine or component is involved, if known? Do not approach it to check.",
+    "When does the symptom occur, as already observed or reported?",
+    "Are there manual readings already available? Include units and their approved source, or say none.",
+    "What observations or checks have already been recorded? Do not perform a check to answer."
+  ];
+
+  let mechanicQuestionIndex = -1;
+  let mechanicAnswers = [];
+
+  function addMechanicMessage(role, text) {
+    const message = document.createElement("div");
+    message.className = `mechanic-message ${role}`;
+    message.textContent = text;
+    $("mechanicMessages").append(message);
+    $("mechanicMessages").scrollTop = $("mechanicMessages").scrollHeight;
+  }
+
+  function resetMechanicChat() {
+    mechanicQuestionIndex = -1;
+    mechanicAnswers = [];
+    $("mechanicMessages").replaceChildren();
+    addMechanicMessage(
+      "assistant",
+      "Welcome to the scripted hydraulic demo. No AI is connected. " +
+      "I cannot diagnose equipment or determine whether it is safe. " +
+      "If there is an immediate hazard or injury, use the hazard button."
+    );
+  }
+
+  function reportMechanicHazard(text = "") {
+    const value = text.toLowerCase();
+
+    if (
+      /injection|injected|fluid entered|fluid in (my|the) (hand|finger|arm|leg)|wound|injur|hit by.*fluid/.test(value)
+    ) {
+      addMechanicMessage(
+        "assistant",
+        "POSSIBLE HIGH-PRESSURE FLUID-INJECTION INJURY: seek emergency medical care " +
+        "immediately, even if the wound looks small or pain seems minor. Tell medical " +
+        "staff it may involve a high-pressure fluid injection. Do not delay care to " +
+        "continue this chat."
+      );
+      return true;
+    }
+
+    if (
+      /leak|spray|mist|fluid escaping|hose burst|burst hose|pressurized fluid/.test(value)
+    ) {
+      addMechanicMessage(
+        "assistant",
+        "POTENTIAL PRESSURIZED LEAK: do not approach, touch, or search for the leak " +
+        "with any part of your body. Follow your site's emergency and safety procedures " +
+        "and notify the appropriate qualified person. Do not use this chat to decide " +
+        "whether the equipment is safe."
+      );
+      return true;
+    }
+
+    if (
+      /unexpected movement|moving unexpectedly|uncontrolled movement|raised load|suspended load|unexpected startup|started unexpectedly|crush/.test(value)
+    ) {
+      addMechanicMessage(
+        "assistant",
+        "POTENTIAL MOVEMENT OR STORED-ENERGY HAZARD: stay clear and do not approach " +
+        "or investigate. Follow your site's emergency and safety procedures and notify " +
+        "the appropriate qualified person. Do not operate controls based on this chat."
+      );
+      return true;
+    }
+
+    return false;
+  }
+
+  function startMechanicQuestions() {
+    mechanicQuestionIndex = 0;
+    mechanicAnswers = [];
+    addMechanicMessage(
+      "assistant",
+      "First: is there an immediate hazard, suspected leak, unexpected movement, " +
+      "or injury? If yes or unsure, stop the guided questions and use the hazard " +
+      "button. Otherwise, answer only from information already available."
+    );
+  }
+
+  function finishMechanicQuestions() {
+    const labels = [
+      "Reported symptom",
+      "Machine/component",
+      "When it occurs",
+      "Existing readings/source",
+      "Already recorded observations"
+    ];
+
+    let summary = "Intake summary — user-reported information only:\n";
+    labels.forEach((label, index) => {
+      summary += `\n${label}: ${mechanicAnswers[index] || "Not provided"}`;
+    });
+
+    addMechanicMessage(
+      "assistant",
+      summary +
+      "\n\nThis demo has not diagnosed the issue. Treat explanations as unconfirmed; " +
+      "use approved equipment documents and consult qualified personnel. Do not " +
+      "perform testing, adjustment, or maintenance based on this chat."
+    );
+    mechanicQuestionIndex = -1;
+  }
+
+  function acceptMechanicAnswer(text) {
+    if (mechanicQuestionIndex < 0) {
+      addMechanicMessage(
+        "assistant",
+        "This is a scripted demo, not a connected AI, so I cannot answer arbitrary " +
+        "technical questions or diagnose a fault. Use “Start guided questions” to " +
+        "record the symptom, or the hazard button for an immediate hazard or injury."
+      );
+      return;
+    }
+
+    mechanicAnswers.push(text.trim());
+    mechanicQuestionIndex += 1;
+
+    if (mechanicQuestionIndex < mechanicQuestions.length) {
+      addMechanicMessage("assistant", mechanicQuestions[mechanicQuestionIndex]);
+    } else {
+      finishMechanicQuestions();
+    }
+  }
+
+  $("mechanicForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const input = $("mechanicInput");
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMechanicMessage("user", text);
+    input.value = "";
+
+    if (reportMechanicHazard(text)) {
+      mechanicQuestionIndex = -1;
+      return;
+    }
+
+    acceptMechanicAnswer(text);
+  });
+
+  $("mechanicStartButton").addEventListener("click", startMechanicQuestions);
+
+  $("mechanicHazardButton").addEventListener("click", () => {
+    mechanicQuestionIndex = -1;
+    addMechanicMessage(
+      "assistant",
+      "If someone may have a high-pressure fluid-injection injury, seek emergency " +
+      "medical care immediately and tell medical staff what may have caused it. " +
+      "For a suspected leak, unexpected movement, raised load, or other immediate " +
+      "hazard, stay clear, follow site emergency procedures, and notify the " +
+      "appropriate qualified person. Do not approach or investigate."
+    );
+  });
+
+  $("mechanicResetButton").addEventListener("click", resetMechanicChat);
+  resetMechanicChat();
 
   function updateSafetyGate() {
     let allDone = true;

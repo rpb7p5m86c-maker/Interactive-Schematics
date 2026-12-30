@@ -662,6 +662,8 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
       <button class="workspace-tab" data-pane="readings">Manual Readings</button>
       <button class="workspace-tab" data-pane="diagnostics">Diagnostic Log</button>
       <button class="workspace-tab" data-pane="handover">Handover &amp; History</button>
+      <button class="workspace-tab" data-pane="library">Schematics Library</button>
+
     </nav>
 
     <section class="bottom-panel">
@@ -791,6 +793,66 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
         <h3 style="margin-top:10px">Saved history</h3>
         <div id="handoverHistory" class="history-list"></div>
       </div>
+      <div id="pane-library" class="workspace-pane">
+  <h2>Hydraulic Schematics Library</h2>
+  <p class="muted">
+    Browse the built-in illustrative example or add your own image/PDF
+    schematics. Added files stay in this browser and are not uploaded to GitHub.
+  </p>
+  <p class="notice">
+    The built-in drawing is illustrative, not machine-specific. Confirm real
+    equipment details against approved documents and site procedures.
+  </p>
+
+  <div class="library-toolbar">
+    <div>
+      <label for="librarySearch">Search schematics</label>
+      <input id="librarySearch" type="search" placeholder="Search name, category, or notes">
+    </div>
+    <div>
+      <label for="libraryFilter">Category</label>
+      <select id="libraryFilter">
+        <option value="">All hydraulic categories</option>
+        <option value="Basic circuit">Basic circuit</option>
+        <option value="Pump">Pump</option>
+        <option value="Valve">Valve</option>
+        <option value="Actuator">Actuator</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+  </div>
+
+  <h3>Add your own schematic</h3>
+  <div class="two-col">
+    <div>
+      <label for="libraryFile">Choose an image or PDF</label>
+      <input id="libraryFile" type="file"
+        accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf">
+    </div>
+    <div>
+      <label for="libraryCategory">Category</label>
+      <select id="libraryCategory">
+        <option>Basic circuit</option>
+        <option>Pump</option>
+        <option>Valve</option>
+        <option>Actuator</option>
+        <option>Other</option>
+      </select>
+    </div>
+  </div>
+  <label for="libraryNotes">Notes (optional)</label>
+  <input id="libraryNotes" placeholder="For example, drawing reference or revision">
+  <div class="file-toolbar">
+    <button id="addLibraryFile" class="primary" type="button">Add to this browser</button>
+  </div>
+  <p id="libraryMessage" class="muted" role="status">
+    No file selected. Added drawings are stored only in this browser.
+  </p>
+
+  <h3>Available schematics</h3>
+  <div id="schematicsLibrary" class="library-cards" aria-live="polite"></div>
+</div>
+
     </section>
 
     <div class="bottom-status">
@@ -1129,6 +1191,236 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
       out.append(card);
     });
   }
+  const LIBRARY_DB_NAME = "hydro-diag-schematics-library-v1";
+  const LIBRARY_STORE_NAME = "schematics";
+
+  function openLibraryDb() {
+    return new Promise((resolve, reject) => {
+      if (!("indexedDB" in window)) {
+        reject(new Error("This browser does not support local schematic storage."));
+        return;
+      }
+
+      const request = indexedDB.open(LIBRARY_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(LIBRARY_STORE_NAME)) {
+          db.createObjectStore(LIBRARY_STORE_NAME, {keyPath: "id"});
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open local storage."));
+    });
+  }
+
+  async function libraryTransaction(mode, action) {
+    const db = await openLibraryDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(LIBRARY_STORE_NAME, mode);
+      const store = tx.objectStore(LIBRARY_STORE_NAME);
+      let request;
+
+      try {
+        request = action(store);
+      } catch (error) {
+        db.close();
+        reject(error);
+        return;
+      }
+
+      tx.oncomplete = () => {
+        const result = request ? request.result : undefined;
+        db.close();
+        resolve(result);
+      };
+      tx.onerror = () => {
+        const error = tx.error || (request && request.error) || new Error("Local storage failed.");
+        db.close();
+        reject(error);
+      };
+      tx.onabort = () => {
+        const error = tx.error || new Error("Local storage was unavailable.");
+        db.close();
+        reject(error);
+      };
+    });
+  }
+
+  async function getLibraryItems() {
+    const items = await libraryTransaction("readonly", store => store.getAll());
+    return Array.isArray(items) ? items : [];
+  }
+
+  function libraryText(item) {
+    return `${item.name || ""} ${item.category || ""} ${item.notes || ""}`.toLowerCase();
+  }
+
+  function makeLibraryCard({id, name, category, notes, builtIn = false}) {
+    const card = document.createElement("article");
+    card.className = "library-card";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+
+    const categoryLine = document.createElement("p");
+    categoryLine.className = "muted";
+    categoryLine.textContent = category;
+
+    const noteLine = document.createElement("p");
+    noteLine.textContent = notes || (builtIn
+      ? "The dashboard's illustrative hydraulic test schematic."
+      : "Added locally in this browser.");
+
+    const actions = document.createElement("div");
+    actions.className = "library-card-actions";
+
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "primary";
+    openButton.textContent = builtIn ? "Open example" : "Open schematic";
+    openButton.addEventListener("click", async () => {
+      if (!gateUnlocked) {
+        showSafety();
+        $("libraryMessage").textContent =
+          "Review the applicable Safety & Job Prep items before opening the schematic workspace.";
+        return;
+      }
+
+      if (builtIn) {
+        clearDiagram("Built-in illustrative example. It is not machine-specific.");
+        setPane("workspace");
+        $("schematicPanel").scrollIntoView({behavior: "smooth", block: "start"});
+        return;
+      }
+
+      try {
+        const item = await libraryTransaction("readonly", store => store.get(id));
+        if (!item || !item.file) throw new Error("The saved file was not found.");
+        const file = new File([item.file], item.name, {
+          type: item.type || item.file.type || "application/octet-stream"
+        });
+        openDiagram(file);
+        setPane("diagram");
+        $("schematicPanel").scrollIntoView({behavior: "smooth", block: "start"});
+      } catch (error) {
+        $("libraryMessage").textContent =
+          `Could not open that local schematic: ${error.message || "storage error"}`;
+      }
+    });
+    actions.append(openButton);
+
+    if (!builtIn) {
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "danger";
+      removeButton.textContent = "Remove";
+      removeButton.addEventListener("click", async () => {
+        try {
+          await libraryTransaction("readwrite", store => store.delete(id));
+          $("libraryMessage").textContent = "Schematic removed from this browser.";
+          await renderSchematicsLibrary();
+        } catch (_) {
+          $("libraryMessage").textContent = "Could not remove the local schematic.";
+        }
+      });
+      actions.append(removeButton);
+    }
+
+    card.append(title, categoryLine, noteLine, actions);
+    return card;
+  }
+
+  async function renderSchematicsLibrary() {
+    const container = $("schematicsLibrary");
+    if (!container) return;
+
+    container.replaceChildren();
+    const query = $("librarySearch").value.trim().toLowerCase();
+    const category = $("libraryFilter").value;
+
+    const builtIn = {
+      id: "built-in-example",
+      name: "Illustrative hydraulic test schematic",
+      category: "Basic circuit",
+      notes: "Built into the dashboard. Not a real-machine drawing.",
+      builtIn: true
+    };
+
+    let items = [];
+    try {
+      items = await getLibraryItems();
+    } catch (error) {
+      $("libraryMessage").textContent =
+        `${error.message || "Local schematic storage is unavailable."} You can still use the built-in example.`;
+    }
+
+    const allItems = [builtIn, ...items];
+    const filtered = allItems.filter(item => {
+      const matchesQuery = !query || libraryText(item).includes(query);
+      const matchesCategory = !category || item.category === category;
+      return matchesQuery && matchesCategory;
+    });
+
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted library-empty";
+      empty.textContent = "No schematics match this search and category.";
+      container.append(empty);
+      return;
+    }
+
+    filtered.forEach(item => {
+      container.append(makeLibraryCard(item));
+    });
+  }
+
+  async function addSchematicToLocalLibrary() {
+    const input = $("libraryFile");
+    const file = input.files && input.files[0];
+    if (!file) {
+      $("libraryMessage").textContent = "Choose an image or PDF first.";
+      return;
+    }
+
+    const lowerName = file.name.toLowerCase();
+    const supported =
+      file.type === "application/pdf" ||
+      file.type === "image/png" ||
+      file.type === "image/jpeg" ||
+      file.type === "image/webp" ||
+      /\.(pdf|png|jpe?g|webp)$/.test(lowerName);
+
+    if (!supported) {
+      $("libraryMessage").textContent = "Choose a PNG, JPG, WebP, or PDF file.";
+      return;
+    }
+
+    const record = {
+      id: (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
+      name: file.name,
+      type: file.type,
+      category: $("libraryCategory").value,
+      notes: $("libraryNotes").value.trim(),
+      addedAt: new Date().toISOString(),
+      file
+    };
+
+    try {
+      await libraryTransaction("readwrite", store => store.put(record));
+      input.value = "";
+      $("libraryNotes").value = "";
+      $("libraryMessage").textContent =
+        "Added to this browser's local library. It was not uploaded to GitHub.";
+      await renderSchematicsLibrary();
+    } catch (error) {
+      $("libraryMessage").textContent =
+        `Could not save this file in the browser. Storage may be unavailable or full. ${error.message || ""}`;
+    }
+  }
+
+  $("librarySearch").addEventListener("input", renderSchematicsLibrary);
+  $("libraryFilter").addEventListener("change", renderSchematicsLibrary);
+  $("addLibraryFile").addEventListener("click", addSchematicToLocalLibrary);
 
   function updateDiagramTransform() {
     $("diagramStage").style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
@@ -1515,7 +1807,8 @@ footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
     row.querySelector(".na-check").checked = false;
   });
 
-  renderHistory();
+    renderHistory();
+  renderSchematicsLibrary();
   updateSummary();
   updateSafetyGate();
 

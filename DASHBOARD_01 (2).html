@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d2b">
+<title>HYDRO-DIAG — Field Prototype</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1420;
+  --panel:#142235;
+  --panel2:#1b2d43;
+  --text:#edf4fb;
+  --muted:#9db0c5;
+  --line:#31475f;
+  --cyan:#64d8f2;
+  --blue:#379ce0;
+  --green:#59d6a0;
+  --amber:#f6c85f;
+  --red:#ff686b;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  background:radial-gradient(ellipse at 50% -30%,#23384c 0%,var(--bg) 65%);
+  color:var(--text);
+  font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;
+}
+button,input,select,textarea { color:var(--text); font:inherit }
+button {
+  cursor:pointer;
+  background:linear-gradient(#263b52,#1a2b3e);
+  border:1px solid #405873;
+  border-radius:8px;
+  padding:8px 11px;
+  min-height:38px;
+}
+button:hover { border-color:#65c9ea }
+button:focus,input:focus,select:focus,textarea:focus {
+  outline:2px solid #7edcff;
+  outline-offset:2px;
+}
+button:disabled { opacity:.45; cursor:not-allowed }
+input,select,textarea {
+  width:100%;
+  background:#0b1724;
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:9px;
+  min-height:38px;
+}
+textarea { min-height:82px; resize:vertical }
+label { display:block; margin:9px 0 4px; color:#c7d5e4; font-size:12px }
+header {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:10px;
+  padding:9px 14px;
+  background:#101d2bf2;
+  border-bottom:1px solid var(--line);
+}
+.brand {
+  text-align:center;
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:.06em;
+}
+.brand small {
+  display:block;
+  color:var(--muted);
+  font-size:9px;
+  font-weight:500;
+  letter-spacing:.1em;
+}
+.header-left,.header-right { display:flex; align-items:center; gap:8px }
+.header-right { justify-content:flex-end }
+.status-pill {
+  border:1px solid #806b39;
+  border-radius:999px;
+  padding:5px 9px;
+  color:#ffe29a;
+  background:#302817;
+  font-size:10px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.primary {
+  background:linear-gradient(#248fc2,#176c9a);
+  border-color:#55c7ed;
+  font-weight:700;
+}
+.danger { border-color:#8d4b51; color:#ffc5c5 }
+.toolbar {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  overflow:auto;
+  padding:7px 10px;
+  background:#142235;
+  border-bottom:1px solid var(--line);
+}
+.toolbar button { min-height:34px; padding:6px 9px; white-space:nowrap; font-size:12px }
+.toolbar .divider { height:25px; border-left:1px solid var(--line); margin:0 3px }
+.gate-banner {
+  padding:9px 13px;
+  border-bottom:1px solid #796735;
+  background:#302817;
+  color:#ffe5aa;
+  font-size:12px;
+}
+.gate-banner.unlocked {
+  border-color:#318462;
+  background:#153328;
+  color:#c9ffe9;
+}
+main { max-width:1800px; margin:0 auto; padding:10px }
+.workspace {
+  display:grid;
+  grid-template-columns:230px minmax(400px,1fr) 285px;
+  gap:10px;
+  min-height:calc(100vh - 228px);
+}
+.sidebar,.rightbar,.center { min-width:0 }
+.panel {
+  background:linear-gradient(145deg,#182a3e,#122033 70%);
+  border:1px solid #354b63;
+  border-radius:10px;
+  padding:11px;
+  margin-bottom:9px;
+  box-shadow:0 8px 22px #0002;
+}
+.panel h2 { margin:0 0 8px; font-size:14px }
+.panel h3 { margin:0 0 7px; font-size:12px }
+.muted,small { color:var(--muted) }
+small { font-size:11px }
+.section-label {
+  margin:10px 0 5px;
+  color:#8ca4ba;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  font-size:10px;
+  font-weight:700;
+}
+.library-list { display:grid; gap:4px }
+.library-item {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  text-align:left;
+  width:100%;
+  min-height:32px;
+  padding:5px 7px;
+  border:1px solid transparent;
+  background:transparent;
+  color:#c7d5e4;
+  font-size:12px;
+}
+.library-item:hover,.library-item.active { background:#1e354b; border-color:#3b6a85; color:#8ee5ff }
+.library-item .tag { color:var(--muted); font-size:10px }
+.toggle-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:5px 0;
+  color:#c4d2df;
+  font-size:11px;
+}
+.toggle {
+  appearance:none;
+  width:31px;
+  height:17px;
+  min-height:17px;
+  padding:0;
+  border-radius:99px;
+  background:#304256;
+  border:1px solid #53677d;
+  position:relative;
+  cursor:pointer;
+}
+.toggle::after {
+  content:"";
+  position:absolute;
+  width:11px;
+  height:11px;
+  left:2px;
+  top:2px;
+  border-radius:50%;
+  background:#cfdae5;
+  transition:transform .15s;
+}
+.toggle:checked { background:#157e9c; border-color:#53d5ef }
+.toggle:checked::after { transform:translateX(13px); background:#fff }
+.center-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+}
+.center-head h2 { margin:0; font-size:14px }
+.canvas-shell {
+  position:relative;
+  height:min(68vh,760px);
+  min-height:390px;
+  overflow:auto;
+  border:1px solid #354b63;
+  border-radius:8px;
+  background-color:#101d2b;
+  background-image:
+    linear-gradient(#26394a66 1px,transparent 1px),
+    linear-gradient(90deg,#26394a66 1px,transparent 1px),
+    linear-gradient(#31485b35 1px,transparent 1px),
+    linear-gradient(90deg,#31485b35 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px;
+}
+.canvas-inner { min-width:800px; min-height:460px; padding:12px }
+.schematic-svg { display:block; width:100%; height:auto; min-height:420px }
+.schematic-svg .pipe { fill:none; stroke:#55c7d8; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.schematic-svg .return { fill:none; stroke:#66879a; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+.schematic-svg .symbol { fill:#14273a; stroke:#b8cedc; stroke-width:2 }
+.schematic-svg .fine { fill:none; stroke:#b8cedc; stroke-width:1.5 }
+.schematic-svg .label { fill:#e5f0f6; font:12px system-ui,sans-serif }
+.schematic-svg .sub-label { fill:#9db0c5; font:10px system-ui,sans-serif }
+.schematic-svg .node { cursor:pointer }
+.schematic-svg .node:focus .symbol { stroke:#65e0fa; stroke-width:4 }
+.schematic-svg .selected .symbol { stroke:#65e0fa; stroke-width:4 }
+.schematic-svg .demo-flow {
+  fill:none;
+  stroke:#ffd166;
+  stroke-width:6;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:10 12;
+  animation:demoFlowMove .65s linear infinite;
+  pointer-events:none;
+}
+@keyframes demoFlowMove {
+  to { stroke-dashoffset:-22 }
+}
+.gauge {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  width:112px;
+  height:112px;
+  margin:5px auto 8px;
+  border-radius:50%;
+  border:7px solid #24445b;
+  border-top-color:#4cc8ef;
+  border-right-color:#57d8bd;
+  box-shadow:0 0 18px #33b9dc22;
+  text-align:center;
+}
+.gauge strong { font-size:25px; color:#72d8f2; line-height:1.1 }
+.gauge span { color:#b8cfdf; font-size:11px }
+.reading-card {
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#0c1927;
+  margin:7px 0;
+}
+.reading-card strong { display:block; margin-bottom:2px }
+.progress {
+  height:7px;
+  overflow:hidden;
+  border-radius:99px;
+  background:#0b1724;
+  border:1px solid #334b61;
+}
+.progress span { display:block; height:100%; background:linear-gradient(90deg,#379ce0,#59d6a0) }
+.notice,.success {
+  padding:9px 10px;
+  border-radius:7px;
+  font-size:12px;
+  margin:8px 0;
+}
+.notice { border-left:4px solid var(--amber); background:#302817; color:#ffe5aa }
+.success { border-left:4px solid var(--green); background:#153328; color:#c9ffe9 }
+.hazard-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:9px;
+}
+.hazard-shortcut {
+  background:linear-gradient(#664b17,#443312);
+  border:1px solid #f6c85f;
+  color:#ffe5aa;
+  font-weight:800;
+}
+.hazard-shortcut:hover {
+  background:linear-gradient(#795a1d,#513c13);
+  border-color:#ffe08a;
+}
+.hazard-guide {
+  margin-top:9px;
+  padding:10px;
+  border:1px solid #806b39;
+  border-radius:8px;
+  background:#201c14;
+}
+.hazard-guide ul {
+  margin:6px 0 0;
+  padding-left:20px;
+  color:#e5d9bd;
+  font-size:12px;
+}
+.hazard-guide li { margin:6px 0 }
+.subtabs {
+  display:flex;
+  gap:5px;
+  overflow:auto;
+  padding:7px;
+  background:#122033;
+  border:1px solid var(--line);
+  border-radius:8px 8px 0 0;
+}
+.subtabs button { min-height:32px; padding:5px 9px; font-size:11px; white-space:nowrap }
+.subtabs button.active { background:#176c83; border-color:#37b5ce }
+.bottom-panel {
+  min-height:125px;
+  padding:11px;
+  background:#142235;
+  border:1px solid var(--line);
+  border-top:0;
+  border-radius:0 0 8px 8px;
+}
+.workspace-pane { display:none }
+.workspace-pane.active { display:block }
+.bottom-status {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:5px 2px;
+  color:var(--muted);
+  font-size:10px;
+}
+.data-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.pressure-entry { display:grid; grid-template-columns:1fr 78px; gap:6px }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:9px }
+.file-toolbar { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
+.diagram-view {
+  position:relative;
+  height:min(58vh,650px);
+  min-height:280px;
+  overflow:hidden;
+  background:#e9eef1;
+  border-radius:8px;
+  touch-action:none;
+}
+.diagram-stage { position:absolute; top:0; left:0; transform-origin:top left; user-select:none }
+.diagram-stage img { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none }
+.marker-layer { position:absolute; inset:0; pointer-events:none }
+.diagram-marker {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  pointer-events:auto;
+  min-height:28px;
+  padding:3px 8px;
+  background:#b4232d;
+  border:2px solid white;
+  border-radius:999px;
+  color:white;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 1px 6px #0008;
+}
+.pdf-preview { width:100%; height:min(58vh,650px); min-height:280px; border:0; border-radius:8px; background:white }
+.safety-list,.history-list { display:grid; gap:6px }
+.safety-row {
+  display:grid;
+  grid-template-columns:minmax(180px,1fr) auto auto auto auto;
+  gap:8px;
+  align-items:center;
+  padding:8px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:#0c1927;
+  font-size:11px;
+}
+.safety-row label {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:0;
+  white-space:nowrap;
+}
+.safety-row input[type=checkbox] { width:18px; min-height:18px; padding:0 }
+.safety-row .completed-option {
+  padding:6px 9px;
+  border:1px solid #59d6a0;
+  border-radius:7px;
+  background:#153328;
+  color:#c9ffe9;
+  font-weight:800;
+}
+.safety-row .completed-option input[type=checkbox] {
+  width:20px;
+  min-height:20px;
+  accent-color:#59d6a0;
+}
+.safety-status { color:var(--muted); font-size:10px }
+.log-item { background:#0c1927; border:1px solid var(--line); border-radius:8px; padding:9px; margin:6px 0 }
+.log-item p { margin:5px 0 0 }
+mark { background:#ffe07d; color:#172331; border-radius:3px; padding:0 2px }
+footer { text-align:center; color:var(--muted); font-size:10px; padding:9px }
+@media(max-width:1050px) {
+  .workspace { grid-template-columns:190px minmax(350px,1fr) }
+  .rightbar { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+  .rightbar .panel { margin-bottom:0 }
+}
+@media(max-width:700px) {
+  header { grid-template-columns:1fr auto; }
+  .brand { grid-column:1 / -1; grid-row:1; }
+  .header-left { grid-row:2 }
+  .header-right { grid-row:2; grid-column:2 }
+  .workspace { grid-template-columns:1fr }
+  .sidebar { order:2 }
+  .center { order:1 }
+  .rightbar { order:3; grid-template-columns:1fr }
+  .canvas-shell { min-height:330px }
+  .data-grid,.two-col { grid-template-columns:1fr }
+  .safety-row { grid-template-columns:1fr 1fr }
+  .safety-row > span:first-child,
+  .safety-row .safety-status,
+  .safety-row .completed-option { grid-column:1 / -1 }
+  main { padding:8px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <button id="menuButton" type="button" title="Go to schematic">☰</button>
+    <button id="newJob" type="button" class="primary">＋ New Job</button>
+  </div>
+  <div class="brand">HYDRO-DIAG<small>HYDRAULIC FIELD PROTOTYPE</small></div>
+  <div class="header-right">
+    <span class="status-pill">● DEMO · NO LIVE CONNECTION</span>
+  </div>
+</header>
+
+<div class="toolbar" aria-label="Workspace tools">
+  <button id="saveJob" type="button">Save notes</button>
+  <button id="chooseDiagramButton" type="button">Open diagram</button>
+  <button id="zoomOut" type="button" disabled>− Zoom</button>
+  <button id="zoomIn" type="button" disabled>＋ Zoom</button>
+  <button id="resetDiagram" type="button" disabled>Reset view</button>
+  <span class="divider"></span>
+  <button id="selectTool" type="button" class="active">Selection</button>
+  <button id="addLabelTool" type="button">Add label</button>
+  <button id="showSafety" type="button">Safety &amp; Job Prep</button>
+  <button id="exportButton" type="button">Export handover</button>
+  <input id="diagramFile" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf" hidden>
+</div>
+
+<div id="gateBanner" class="gate-banner" role="status">
+  Review each applicable Safety &amp; Job Prep item before opening the schematic workspace.
+</div>
+
+<main>
+<div class="workspace">
+  <aside class="sidebar">
+    <section class="panel">
+      <h2>Component Library</h2>
+      <div class="section-label">Pumps &amp; motors</div>
+      <div class="library-list">
+        <button class="library-item" data-component="Pump"><span>◉ Pump</span><span class="tag">P1</span></button>
+        <button class="library-item" data-component="Hydraulic motor"><span>◉ Hydraulic motor</span><span class="tag">M1</span></button>
+      </div>
+      <div class="section-label">Valves</div>
+      <div class="library-list">
+        <button class="library-item" data-component="Directional valve"><span>▦ Directional valve</span><span class="tag">DCV</span></button>
+        <button class="library-item" data-component="Pressure valve"><span>◇ Pressure valve</span><span class="tag">RV</span></button>
+        <button class="library-item" data-component="Flow control"><span>⇢ Flow control</span><span class="tag">FC</span></button>
+      </div>
+      <div class="section-label">Actuators</div>
+      <div class="library-list">
+        <button class="library-item" data-component="Cylinder"><span>▭ Cylinder</span><span class="tag">CY</span></button>
+        <button class="library-item" data-component="Hydraulic motor"><span>◉ Hydraulic motor</span><span class="tag">HM</span></button>
+      </div>
+      <div class="section-label">Sensors &amp; gauges</div>
+      <div class="library-list">
+        <button class="library-item" data-component="Pressure gauge"><span>◷ Pressure gauge</span><span class="tag">PG</span></button>
+        <button class="library-item" data-component="Temperature note"><span>♨ Temperature note</span><span class="tag">T</span></button>
+      </div>
+      <p id="componentSelection" class="muted">Select a library item or a symbol in the drawing to view its label.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Prototype Features</h2>
+      <div class="toggle-row"><span>Manual reading records</span><input class="toggle" type="checkbox" checked disabled aria-label="Manual reading records enabled"></div>
+      <div class="toggle-row"><span>Fault keyword search</span><input class="toggle" type="checkbox" checked disabled aria-label="Fault keyword search enabled"></div>
+      <div class="toggle-row"><span>Image / PDF preview</span><input class="toggle" type="checkbox" checked disabled aria-label="Diagram preview enabled"></div>
+      <p class="muted">These are local prototype features, not machine-connected functions.</p>
+    </section>
+  </aside>
+
+  <section class="center">
+    <section id="safetyPanel" class="panel" hidden>
+      <h2>Safety &amp; Job Prep</h2>
+      <p class="notice">Follow applicable site-approved procedures. Checklist marks are not work authorization or approval to operate, test, or repair equipment.</p>
+      <p class="muted">Complete or mark not applicable for each item to unlock the workspace for this session.</p>
+      <div id="safetyChecklist" class="safety-list">
+        <div class="safety-row" data-item="siteProcedures">
+          <span>Review applicable site procedures</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+        <div class="safety-row" data-item="approvedDocs">
+          <span>Review applicable approved documents</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+        <div class="safety-row" data-item="riskAssessment">
+          <span>Review current risk assessment</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+        <div class="safety-row" data-item="jobAnalysis">
+          <span>Review applicable JESA / JSEA or site equivalent</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+        <div class="safety-row" data-item="take5">
+          <span>Complete / review Take 5, if required</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+        <div class="safety-row" data-item="sds">
+          <span>Review applicable SDSs for confirmed products</span>
+          <span class="safety-status">Choose status</span>
+          <label class="completed-option"><input class="completed-check" type="checkbox"> Completed</label>
+          <label><input class="no-check" type="checkbox"> No</label>
+          <label><input class="na-check" type="checkbox"> N/A</label>
+        </div>
+      </div>
+      <div id="safetyComplete" class="success" hidden>Checklist statuses recorded. Continue in accordance with applicable site procedures.</div>
+      <div class="hazard-actions">
+        <button id="continueButton" class="primary" type="button" disabled>Complete applicable items first</button>
+        <button id="openHydraulicSafety" class="hazard-shortcut" type="button" aria-expanded="false" aria-controls="hydraulicSafetyGuide">⚠ Hazards &amp; Safety</button>
+      </div>
+      <section id="hydraulicSafetyGuide" class="hazard-guide" aria-labelledby="hydraulicSafetyTitle" hidden>
+        <h3 id="hydraulicSafetyTitle">Hydraulic hazards — quick reminders</h3>
+        <p class="notice">General reminders only. Follow equipment-specific, employer-approved procedures and applicable site requirements.</p>
+        <ul>
+          <li><strong>Stored energy:</strong> Follow the site energy-control procedure for servicing or maintenance. Hydraulic or other stored energy may remain after shutdown; use the approved isolation and verification steps.</li>
+          <li><strong>Raised or suspended loads:</strong> Follow the equipment-specific approved method for securing loads and staying clear of crush zones. Do not rely on this prototype as authorization to work.</li>
+          <li><strong>Suspected leaks:</strong> Do not use hands or body parts to search for a pressurized leak. Stop and follow the site's approved response and inspection process.</li>
+          <li><strong>Suspected fluid-injection injury:</strong> Treat it as an emergency and seek immediate medical assessment, even if the wound appears small.</li>
+          <li><strong>Fluid contact or spills:</strong> Consult the exact product's current SDS for first aid, protective equipment, spill response, and disposal; follow site procedures.</li>
+          <li><strong>Unclear conditions:</strong> Pause and consult the appropriate supervisor or site safety representative if the product, isolation, controls, or safe work method is unclear.</li>
+        </ul>
+      </section>
+    </section>
+
+    <section id="schematicPanel" class="panel">
+      <div class="center-head">
+        <div>
+          <h2 id="canvasTitle">Hydraulic Schematic — Test Workspace</h2>
+          <small id="diagramStatus">Illustrative test schematic · not machine-specific</small>
+        </div>
+        <button id="fullscreenButton" type="button" title="Toggle canvas view">⛶</button>
+      </div>
+
+      <div id="svgCanvas" class="canvas-shell">
+        <div class="canvas-inner">
+          <svg class="schematic-svg" viewBox="0 0 1040 470" role="img" aria-label="Illustrative hydraulic test schematic">
+            <defs>
+              <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                <path d="M0 0 L6 3 L0 6" fill="none" stroke="#55c7d8" stroke-width="1.5"/>
+              </marker>
+            </defs>
+
+            <path class="pipe" d="M105 255 H235 H355"/>
+            <path class="pipe" d="M455 225 H530 V120 H650"/>
+            <path class="pipe" d="M455 285 H530 V350 H650"/>
+            <path class="return" d="M800 380 H705 V420 H235 V285"/>
+            <path class="return" d="M235 285 V390"/>
+            <path class="pipe" d="M530 120 H650" marker-end="url(#arrowCyan)"/>
+            <path class="pipe" d="M530 350 H650" marker-end="url(#arrowCyan)"/>
+            <g id="demoFlowLayer" pointer-events="none"></g>
+
+            <g class="node" tabindex="0" role="button" data-name="Pump P1" data-info="Illustrative pump symbol. Confirm all actual components against the approved drawing.">
+              <circle class="symbol" cx="78" cy="270" r="31"/>
+              <path d="M66 282 L89 270 L66 258 Z" fill="#b8cedc"/>
+              <text class="label" x="78" y="320" text-anchor="middle">PUMP P1</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" data-name="Directional valve DCV1" data-info="Illustrative directional-valve symbol. This drawing does not predict real machine behavior.">
+              <rect class="symbol" x="355" y="205" width="100" height="105" rx="3"/>
+              <line class="fine" x1="405" y1="205" x2="405" y2="310"/>
+              <path class="fine" d="M370 267 H392 M392 267 L384 260 M392 267 L384 274"/>
+              <path class="fine" d="M418 246 H441 M441 246 L433 239 M441 246 L433 253"/>
+              <text class="label" x="405" y="330" text-anchor="middle">DCV1 · 4/3</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" data-name="Cylinder CY1" data-info="Illustrative cylinder. No movement or machine control is represented by this prototype.">
+              <rect class="symbol" x="650" y="95" width="150" height="285" rx="5"/>
+              <line class="fine" x1="725" y1="95" x2="725" y2="380"/>
+              <line class="fine" x1="725" y1="235" x2="875" y2="235" style="stroke-width:5"/>
+              <text class="label" x="725" y="405" text-anchor="middle">CYLINDER CY1</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" data-name="Pressure gauge PG1" data-info="Illustrative gauge location only. No pressure is measured by this drawing.">
+              <circle class="symbol" cx="255" cy="178" r="19"/>
+              <path class="fine" d="M255 178 L265 169"/>
+              <path class="fine" d="M255 197 V255"/>
+              <text class="label" x="255" y="148" text-anchor="middle">PG1</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" data-name="Reservoir T1" data-info="Illustrative reservoir/return symbol. Verify actual configuration from the approved schematic.">
+              <path class="fine" d="M205 390 V430 H265 V390"/>
+              <path class="fine" d="M213 414 H257"/>
+              <text class="label" x="235" y="452" text-anchor="middle">T1 · RETURN</text>
+            </g>
+
+            <g class="node" tabindex="0" role="button" data-name="Filter F1" data-info="Illustrative filter symbol, included only to test component selection.">
+              <path class="symbol" d="M140 242 L158 255 L140 268 L122 255 Z"/>
+              <path class="fine" d="M134 249 L146 261 M146 249 L134 261"/>
+              <text class="sub-label" x="140" y="290" text-anchor="middle">F1</text>
+            </g>
+
+            <text class="sub-label" x="175" y="239">P · supply</text>
+            <text class="sub-label" x="495" y="215">A</text>
+            <text class="sub-label" x="495" y="305">B</text>
+            <text class="sub-label" x="395" y="405">T · return</text>
+            <text class="sub-label" x="82" y="215">Illustrative symbols only</text>
+          </svg>
+        </div>
+      </div>
+
+      <div id="imageCanvas" class="diagram-view" hidden>
+        <div id="diagramStage" class="diagram-stage">
+          <img id="diagramImage" alt="Selected hydraulic diagram">
+          <div id="markerLayer" class="marker-layer"></div>
+        </div>
+      </div>
+      <iframe id="pdfPreview" class="pdf-preview" title="Selected PDF diagram" hidden></iframe>
+      <p id="canvasHint" class="muted">Select a component for a description. The sample drawing is illustrative and does not represent a specific machine.</p>
+    </section>
+
+    <nav class="subtabs" aria-label="Workspace panels">
+      <button class="workspace-tab active" data-pane="workspace">Schematic View</button>
+      <button class="workspace-tab" data-pane="readings">Manual Readings</button>
+      <button class="workspace-tab" data-pane="diagnostics">Diagnostic Log</button>
+      <button class="workspace-tab" data-pane="handover">Handover &amp; History</button>
+    </nav>
+
+    <section class="bottom-panel">
+      <div id="pane-workspace" class="workspace-pane active">
+        <div class="data-grid">
+          <div><label for="machineNumber">Machine number</label><input id="machineNumber" data-key="machineNumber" placeholder="Enter machine number"></div>
+          <div><label for="workOrderNumber">Work-order number</label><input id="workOrderNumber" data-key="workOrderNumber" placeholder="Enter work-order number"></div>
+        </div>
+        <p class="muted">Active job fields are stored locally in this browser. Create a handover snapshot to keep a record before starting another job.</p>
+      </div>
+
+      <div id="pane-readings" class="workspace-pane">
+        <div class="data-grid">
+          <div>
+            <strong>Recommended pressure</strong>
+            <small>Enter only from a drawing or approved source.</small>
+            <div class="pressure-entry">
+              <input id="recommended" data-key="recommended" inputmode="decimal" placeholder="Not entered">
+              <select id="recUnit" data-key="recUnit"><option>bar</option><option>psi</option><option>MPa</option></select>
+            </div>
+            <label for="recSource">Source / point</label><input id="recSource" data-key="recSource" placeholder="Drawing callout or reference">
+          </div>
+          <div>
+            <strong>Observed pressure</strong>
+            <small>Manual entry only; not telemetry.</small>
+            <div class="pressure-entry">
+              <input id="observed" data-key="observed" inputmode="decimal" placeholder="Not entered">
+              <select id="obsUnit" data-key="obsUnit"><option>bar</option><option>psi</option><option>MPa</option></select>
+            </div>
+            <label for="obsPoint">Measurement point / notes</label><input id="obsPoint" data-key="obsPoint" placeholder="Enter observation point">
+          </div>
+          <div>
+            <strong>Flow-rate note</strong>
+            <div class="pressure-entry">
+              <input id="flowRate" data-key="flowRate" inputmode="decimal" placeholder="Not entered">
+              <select id="flowUnit" data-key="flowUnit"><option>L/min</option><option>gpm</option></select>
+            </div>
+            <label for="flowNotes">Context / source</label><input id="flowNotes" data-key="flowNotes" placeholder="Manual note">
+          </div>
+          <div>
+            <strong>Fluid temperature note</strong>
+            <div class="pressure-entry">
+              <input id="fluidTemp" data-key="fluidTemp" inputmode="decimal" placeholder="Not entered">
+              <select id="tempUnit" data-key="tempUnit"><option>°C</option><option>°F</option></select>
+            </div>
+            <label for="tempNotes">Context / source</label><input id="tempNotes" data-key="tempNotes" placeholder="Manual note">
+          </div>
+        </div>
+        <p id="saveStatus" class="muted">Entries are saved locally in this browser.</p>
+      </div>
+
+      <div id="pane-diagram" class="workspace-pane">
+        <p class="muted">Choose an image or PDF from this device. Image preview supports zoom, pan, and temporary labels. These labels are not saved in handovers.</p>
+        <label for="diagramPicker">Diagram image or PDF</label>
+        <input id="diagramPicker" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.png,.jpg,.jpeg,.webp,.pdf">
+        <div class="file-toolbar">
+          <button id="zoomOutBottom" type="button" disabled>− Zoom</button>
+          <button id="zoomInBottom" type="button" disabled>＋ Zoom</button>
+          <button id="resetBottom" type="button" disabled>Reset view</button>
+          <button id="labelModeButton" type="button">Click-to-label: Off</button>
+          <button id="clearMarkers" type="button" disabled>Clear labels</button>
+          <button id="clearDiagram" type="button" class="danger">Clear preview</button>
+        </div>
+        <p class="muted">For image previews: drag to pan, use zoom controls, then turn on click-to-label and click the drawing. Click a label to remove it. PDF preview behavior depends on your browser.</p>
+      </div>
+
+      <div id="pane-diagnostics" class="workspace-pane">
+        <div class="two-col">
+          <div>
+            <label for="problemDescription">Observed problem / symptom</label>
+            <textarea id="problemDescription" data-key="problemDescription" placeholder="Record observations in your own words."></textarea>
+            <label for="affectedFunction">Affected function / area</label>
+            <input id="affectedFunction" data-key="affectedFunction" placeholder="Record the affected function">
+            <label for="symptomCategory">Closest symptom category</label>
+            <select id="symptomCategory" data-key="symptomCategory">
+              <option value="">Choose a category</option>
+              <option>No or limited movement</option>
+              <option>Slower than expected</option>
+              <option>Drift reported</option>
+              <option>Unusual noise or heat reported</option>
+              <option>Leak or fluid loss reported</option>
+              <option>Other / not sure</option>
+            </select>
+          </div>
+          <div>
+            <label for="workDone">Checks or work already completed</label>
+            <textarea id="workDone" data-key="workDone" placeholder="Record completed checks or work."></textarea>
+            <label for="unresolved">What remains unresolved?</label>
+            <textarea id="unresolved" data-key="unresolved" placeholder="Record outstanding questions or work."></textarea>
+            <label for="diagnosisPressure">Observed pressure notes, if available</label>
+            <input id="diagnosisPressure" data-key="diagnosisPressure" placeholder="Include units and measurement point">
+          </div>
+        </div>
+        <div class="row" style="margin-top:7px">
+          <button id="saveFaultNote" class="primary" type="button">Save fault note to history</button>
+        </div>
+        <p class="notice">This is a record-keeping and keyword-search feature, not a fault diagnosis or repair instruction.</p>
+      </div>
+
+      <div id="pane-handover" class="workspace-pane">
+        <div class="two-col">
+          <div>
+            <div class="data-grid">
+              <div><label for="outgoingMechanic">Outgoing mechanic / shift</label><input id="outgoingMechanic" data-key="outgoingMechanic" placeholder="Name or shift"></div>
+              <div><label for="incomingMechanic">Receiving mechanic / shift</label><input id="incomingMechanic" data-key="incomingMechanic" placeholder="Name or shift"></div>
+            </div>
+            <label for="handoverNotes">Handover notes</label>
+            <textarea id="handoverNotes" data-key="handoverNotes" placeholder="Relevant context and outstanding items."></textarea>
+            <div class="row" style="margin-top:7px">
+              <button id="createHandover" type="button" class="primary">Create snapshot</button>
+              <button id="exportHandover" type="button">Export JSON</button>
+              <button id="importHandover" type="button">Import JSON</button>
+              <input id="importFile" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p id="handoverStatus" class="muted">Snapshots are stored locally in this browser.</p>
+          </div>
+          <div>
+            <label for="faultSearch">Fault-keyword search</label>
+            <input id="faultSearch" type="search" placeholder="e.g., slow vise leak" autocomplete="off">
+            <div class="row" style="margin-top:7px">
+              <button id="searchFaults" type="button">Search saved history</button>
+            </div>
+            <p class="muted">Searches saved handover and fault-note text in this browser. Every entered word must match.</p>
+            <div id="searchResults" class="history-list" aria-live="polite"></div>
+          </div>
+        </div>
+        <h3 style="margin-top:10px">Saved history</h3>
+        <div id="handoverHistory" class="history-list"></div>
+      </div>
+    </section>
+
+    <div class="bottom-status">
+      <span id="jobStatus">Job: not specified</span>
+      <span>Prototype · local browser storage · no live sync</span>
+    </div>
+  </section>
+
+  <aside class="rightbar">
+    <section class="panel">
+      <h2>System Status</h2>
+      <div class="gauge"><strong id="gaugeValue">—</strong><span id="gaugeUnit">BAR</span></div>
+      <div style="text-align:center">
+        <strong>MANUAL OBSERVATION</strong><br>
+        <small id="pressureSummary">No pressure entry recorded</small>
+      </div>
+      <div class="reading-card">
+        <div class="row spread"><span>Flow rate</span><strong id="flowSummary">Not entered</strong></div>
+        <div class="row spread" style="margin-top:5px"><span>Fluid temperature</span><strong id="tempSummary">Not entered</strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Diagnostic Telemetry</h2>
+      <p class="notice">No sensors are connected. Values are not live telemetry.</p>
+      <div class="reading-card"><div class="row spread"><span>Pump efficiency</span><strong>Not measured</strong></div></div>
+      <div class="reading-card"><div class="row spread"><span>Filter status</span><strong>Not recorded</strong></div></div>
+      <div class="reading-card"><div class="row spread"><span>Valve position</span><strong>Manual note only</strong></div></div>
+      <div class="reading-card"><div class="row spread"><span>Accumulator charge</span><strong>Not recorded</strong></div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Library &amp; Document References</h2>
+      <p class="muted">Record where approved documents can be found. No manuals are bundled with this prototype.</p>
+      <label for="docReferences">Document references</label>
+      <textarea id="docReferences" data-key="docReferences" placeholder="Approved drawing, revision, document location…"></textarea>
+      <label for="docType">Reference type</label>
+      <select id="docType" data-key="docType">
+        <option value="">Choose type</option>
+        <option>Hydraulic schematic</option>
+        <option>Service manual</option>
+        <option>Risk assessment</option>
+        <option>SDS</option>
+        <option>Other</option>
+      </select>
+      <p id="libraryStatus" class="muted">Reference text is saved with the local job record.</p>
+    </section>
+  </aside>
+</div>
+<footer>Prototype only. It does not connect to equipment, validate readings, trace real circuits, or provide field work instructions.</footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "hydro-diag-workspace-v1";
+  const $ = id => document.getElementById(id);
+  let state = {};
+  let gateUnlocked = false;
+  let imageUrl = null;
+  let pdfUrl = null;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragOriginX = 0;
+  let dragOriginY = 0;
+  let labelMode = false;
+  let selectedComponent = "";
+  let selectedFileKind = "";
+  let demoPumpOn = false;
+  let demoValveRoute = 0;
+
+  try {
+    state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch (_) {
+    state = {};
+  }
+  if (!Array.isArray(state.handoverHistory)) state.handoverHistory = [];
+  if (!Array.isArray(state.quickSaves)) state.quickSaves = [];
+
+  function collectForm() {
+    const data = {};
+    document.querySelectorAll("[data-key]").forEach(el => {
+      data[el.dataset.key] = el.value;
+    });
+    data.safetyItems = {};
+    document.querySelectorAll(".safety-row").forEach(row => {
+      data.safetyItems[row.dataset.item] = {
+        completed: row.querySelector(".completed-check").checked,
+        no: row.querySelector(".no-check").checked,
+        notApplicable: row.querySelector(".na-check").checked
+      };
+    });
+    data.handoverHistory = state.handoverHistory || [];
+    data.quickSaves = state.quickSaves || [];
+    return data;
+  }
+
+  function saveState() {
+    state = {...state, ...collectForm()};
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if ($("saveStatus")) $("saveStatus").textContent = "Saved locally in this browser.";
+      if ($("handoverStatus")) $("handoverStatus").textContent = "Changes saved locally in this browser.";
+    } catch (_) {
+      if ($("saveStatus")) $("saveStatus").textContent = "Could not save locally in this browser.";
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const pressure = $("observed").value.trim();
+    const pressureUnit = $("obsUnit").value || "bar";
+    $("gaugeValue").textContent = pressure || "—";
+    $("gaugeUnit").textContent = pressure ? pressureUnit.toUpperCase() : "BAR";
+    $("pressureSummary").textContent = pressure
+      ? `Manual entry · ${pressure} ${pressureUnit}`
+      : "No pressure entry recorded";
+
+    const flow = $("flowRate").value.trim();
+    $("flowSummary").textContent = flow ? `${flow} ${$("flowUnit").value}` : "Not entered";
+    const temp = $("fluidTemp").value.trim();
+    $("tempSummary").textContent = temp ? `${temp} ${$("tempUnit").value}` : "Not entered";
+
+    const machine = $("machineNumber").value.trim() || "not specified";
+    const wo = $("workOrderNumber").value.trim();
+    $("jobStatus").textContent = `Machine: ${machine}${wo ? ` · Work order: ${wo}` : ""}`;
+  }
+
+  function setPane(name) {
+    document.querySelectorAll(".workspace-pane").forEach(p => {
+      p.classList.toggle("active", p.id === `pane-${name}`);
+    });
+    document.querySelectorAll(".workspace-tab").forEach(b => {
+      b.classList.toggle("active", b.dataset.pane === name);
+    });
+  }
+
+  function updateSafetyGate() {
+    let allDone = true;
+
+    document.querySelectorAll(".safety-row").forEach(row => {
+      const completed = row.querySelector(".completed-check").checked;
+      const no = row.querySelector(".no-check").checked;
+      const na = row.querySelector(".na-check").checked;
+      const status = row.querySelector(".safety-status");
+
+      status.textContent = na
+        ? "N/A"
+        : completed
+          ? "Completed"
+          : no
+            ? "No — incomplete"
+            : "Choose status";
+
+      if (!completed && !na) allDone = false;
+    });
+
+    $("safetyComplete").hidden = !allDone;
+    $("continueButton").disabled = !allDone;
+    $("continueButton").textContent = allDone
+      ? "Continue to workspace"
+      : "Complete applicable items first";
+
+    saveState();
+  }
+
+  function showSafety() {
+    $("safetyPanel").hidden = false;
+    $("schematicPanel").hidden = true;
+    $("safetyPanel").scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  function openWorkspace() {
+    if (!gateUnlocked) return;
+    $("safetyPanel").hidden = true;
+    $("schematicPanel").hidden = false;
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function selectComponent(name, info) {
+    selectedComponent = name;
+    $("componentSelection").textContent = info || `${name}: selected in the illustrative test schematic. Verify real component details against an approved drawing.`;
+    document.querySelectorAll(".library-item").forEach(button => {
+      button.classList.toggle("active", button.dataset.component === name);
+    });
+    document.querySelectorAll(".schematic-svg .node").forEach(node => {
+      node.classList.toggle("selected", node.dataset.name === name);
+    });
+  }
+
+  function drawDemoFlow() {
+    const flowLayer = $("demoFlowLayer");
+    if (!flowLayer) return;
+    flowLayer.replaceChildren();
+
+    const routes = [];
+    if (demoPumpOn) {
+      routes.push("M105 255 H355");
+      if (demoValveRoute === 1) {
+        routes.push("M455 225 H530 V120 H650");
+      } else if (demoValveRoute === 2) {
+        routes.push("M455 285 H530 V350 H650");
+      }
+    }
+
+    routes.forEach(d => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("class", "demo-flow");
+      path.setAttribute("d", d);
+      flowLayer.append(path);
+    });
+  }
+
+  function activateSchematicNode(node) {
+    const name = node.dataset.name;
+    selectComponent(name, `${name}: ${node.dataset.info}`);
+
+    if (name === "Pump P1") {
+      demoPumpOn = !demoPumpOn;
+      if (!demoPumpOn) demoValveRoute = 0;
+      drawDemoFlow();
+      $("canvasHint").textContent = demoPumpOn
+        ? "Illustrative demo: flow is shown from Pump P1 toward Directional valve DCV1. Tap the valve to show a cylinder route. This does not model real equipment."
+        : "Illustrative demo flow is off. Tap Pump P1 to show the sample route.";
+      return;
+    }
+
+    if (name === "Directional valve DCV1") {
+      if (!demoPumpOn) {
+        $("canvasHint").textContent = "Tap Pump P1 first to start the illustrative flow display.";
+        return;
+      }
+
+      demoValveRoute = demoValveRoute === 1 ? 2 : 1;
+      drawDemoFlow();
+      $("canvasHint").textContent = demoValveRoute === 1
+        ? "Illustrative demo: flow is shown through the valve’s upper route to the cylinder. Tap the valve again to show the lower route. Not a real-machine prediction."
+        : "Illustrative demo: flow is shown through the valve’s lower route to the cylinder. Tap the valve again to show the upper route. Not a real-machine prediction.";
+    }
+  }
+
+  function renderHistory() {
+    const container = $("handoverHistory");
+    container.replaceChildren();
+    const history = state.handoverHistory || [];
+    if (!history.length) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "No saved handovers or fault notes yet.";
+      container.append(empty);
+      return;
+    }
+    history.slice().reverse().forEach(record => {
+      const card = document.createElement("article");
+      card.className = "log-item";
+      const title = document.createElement("strong");
+      const d = record.data || {};
+      title.textContent = `${record.label || "Handover snapshot"} · ${d.machineNumber || "Machine not specified"}`;
+      const date = document.createElement("div");
+      date.className = "muted";
+      date.textContent = record.createdAt ? new Date(record.createdAt).toLocaleString() : "Date not recorded";
+      const notes = document.createElement("p");
+      notes.textContent = d.handoverNotes || d.problemDescription || "No notes recorded.";
+      card.append(title, date, notes);
+      container.append(card);
+    });
+  }
+
+  function makeSnapshot(label = "Handover snapshot") {
+    const data = collectForm();
+    const record = {
+      format:"hydro-diag-record",
+      version:1,
+      createdAt:new Date().toISOString(),
+      label,
+      data
+    };
+    state.handoverHistory.push(record);
+    saveState();
+    renderHistory();
+    return record;
+  }
+
+  function downloadJson(record) {
+    const blob = new Blob([JSON.stringify(record, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "hydro-diag-handover.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function searchHistory() {
+    const query = $("faultSearch").value.trim().toLowerCase();
+    const out = $("searchResults");
+    out.replaceChildren();
+    if (!query) {
+      out.textContent = "Enter one or more keywords to search.";
+      return;
+    }
+    const terms = query.split(/\s+/).filter(Boolean);
+    const keys = [
+      "machineNumber","workOrderNumber","problemDescription","affectedFunction",
+      "symptomCategory","workDone","unresolved","diagnosisPressure","handoverNotes",
+      "docReferences","obsPoint","flowNotes","tempNotes"
+    ];
+    const matches = (state.handoverHistory || []).filter(record => {
+      const d = record.data || {};
+      const text = keys.map(k => String(d[k] || "")).join(" ").toLowerCase();
+      return terms.every(term => text.includes(term));
+    });
+    if (!matches.length) {
+      out.textContent = "No saved records matched those keywords.";
+      return;
+    }
+    matches.slice().reverse().forEach(record => {
+      const d = record.data || {};
+      const card = document.createElement("article");
+      card.className = "log-item";
+      const title = document.createElement("strong");
+      title.textContent = `${d.machineNumber || "Machine not specified"} · ${d.workOrderNumber || "Work order not specified"}`;
+      const date = document.createElement("div");
+      date.className = "muted";
+      date.textContent = record.createdAt ? new Date(record.createdAt).toLocaleString() : "Date not recorded";
+      const body = document.createElement("p");
+      body.textContent = d.problemDescription || d.handoverNotes || "No matching note excerpt available.";
+      card.append(title, date, body);
+      out.append(card);
+    });
+  }
+
+  function updateDiagramTransform() {
+    $("diagramStage").style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`;
+  }
+
+  function clearDiagram(message = "No diagram selected.") {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    imageUrl = null;
+    pdfUrl = null;
+    selectedFileKind = "";
+    $("diagramImage").removeAttribute("src");
+    $("pdfPreview").removeAttribute("src");
+    $("imageCanvas").hidden = true;
+    $("pdfPreview").hidden = true;
+    $("svgCanvas").hidden = false;
+    $("canvasTitle").textContent = "Hydraulic Schematic — Test Workspace";
+    $("diagramStatus").textContent = "Illustrative test schematic · not machine-specific";
+    $("canvasHint").textContent = message;
+    setZoomControls(false);
+    clearMarkers();
+  }
+
+  function setZoomControls(enabled) {
+    $("zoomIn").disabled = !enabled;
+    $("zoomOut").disabled = !enabled;
+    $("resetDiagram").disabled = !enabled;
+    $("zoomInBottom").disabled = !enabled;
+    $("zoomOutBottom").disabled = !enabled;
+    $("resetBottom").disabled = !enabled;
+    $("clearMarkers").disabled = !(enabled && selectedFileKind === "image");
+  }
+
+  function openDiagram(file) {
+    if (!file) return;
+    clearDiagram("Selected file preview. Labels are temporary and are not included in handovers.");
+    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+    if (isPdf) {
+      pdfUrl = URL.createObjectURL(file);
+      selectedFileKind = "pdf";
+      $("svgCanvas").hidden = true;
+      $("imageCanvas").hidden = true;
+      $("pdfPreview").hidden = false;
+      $("pdfPreview").src = pdfUrl;
+      $("canvasTitle").textContent = "Selected PDF Diagram";
+      $("diagramStatus").textContent = file.name;
+      $("canvasHint").textContent = "PDF preview is provided by your browser. Image pan, zoom, and labels are not available in this preview.";
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      $("canvasHint").textContent = "Choose a PNG, JPG, WebP, or PDF file.";
+      return;
+    }
+
+    imageUrl = URL.createObjectURL(file);
+    selectedFileKind = "image";
+    zoom = 1; panX = 0; panY = 0;
+    $("svgCanvas").hidden = true;
+    $("pdfPreview").hidden = true;
+    $("imageCanvas").hidden = false;
+    $("diagramImage").onload = () => {
+      const viewport = $("imageCanvas");
+      const naturalW = $("diagramImage").naturalWidth;
+      const naturalH = $("diagramImage").naturalHeight;
+      const fit = Math.min(viewport.clientWidth / naturalW, viewport.clientHeight / naturalH, 1);
+      const w = Math.max(1, naturalW * fit);
+      const h = Math.max(1, naturalH * fit);
+      $("diagramStage").style.width = `${w}px`;
+      $("diagramStage").style.height = `${h}px`;
+      panX = Math.max(0, (viewport.clientWidth - w) / 2);
+      panY = Math.max(0, (viewport.clientHeight - h) / 2);
+      updateDiagramTransform();
+      $("canvasTitle").textContent = "Selected Image Diagram";
+      $("diagramStatus").textContent = `${file.name} · ${naturalW} × ${naturalH}`;
+      $("canvasHint").textContent = "Drag to pan. Use zoom controls. Turn on click-to-label to place temporary markers.";
+      setZoomControls(true);
+    };
+    $("diagramImage").onerror = () => {
+      clearDiagram("Could not display that image.");
+    };
+    $("diagramImage").src = imageUrl;
+  }
+
+  function clearMarkers() {
+    $("markerLayer").replaceChildren();
+    $("clearMarkers").disabled = selectedFileKind !== "image";
+  }
+
+  function addMarker(clientX, clientY) {
+    const rect = $("imageCanvas").getBoundingClientRect();
+    const localX = (clientX - rect.left - panX) / zoom;
+    const localY = (clientY - rect.top - panY) / zoom;
+    const width = $("diagramStage").offsetWidth;
+    const height = $("diagramStage").offsetHeight;
+    if (localX < 0 || localY < 0 || localX > width || localY > height) return;
+
+    const label = prompt("Label this location:", "Component");
+    if (!label) return;
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = "diagram-marker";
+    marker.textContent = label.slice(0,60);
+    marker.style.left = `${(localX / width) * 100}%`;
+    marker.style.top = `${(localY / height) * 100}%`;
+    marker.title = "Click to remove this temporary label";
+    marker.addEventListener("click", event => {
+      event.stopPropagation();
+      marker.remove();
+    });
+    $("markerLayer").append(marker);
+    $("clearMarkers").disabled = false;
+  }
+
+  function setZoom(next) {
+    if (selectedFileKind !== "image") return;
+    zoom = Math.max(.5, Math.min(4, next));
+    updateDiagramTransform();
+  }
+
+  function startNewJob() {
+    if (!confirm("Start a new job? Unsnapshotted active form entries will be cleared. Saved history is kept, and the safety checklist must be reviewed again.")) return;
+
+    document.querySelectorAll("[data-key]").forEach(el => {
+      if (el instanceof HTMLSelectElement) el.selectedIndex = 0;
+      else el.value = "";
+    });
+
+    document.querySelectorAll(".safety-row").forEach(row => {
+      row.querySelector(".completed-check").checked = false;
+      row.querySelector(".no-check").checked = false;
+      row.querySelector(".na-check").checked = false;
+    });
+
+    state = {
+      handoverHistory:state.handoverHistory || [],
+      quickSaves:state.quickSaves || []
+    };
+    gateUnlocked = false;
+    $("gateBanner").classList.remove("unlocked");
+    $("gateBanner").textContent = "Review each applicable Safety & Job Prep item before opening the schematic workspace.";
+    clearDiagram();
+    $("diagramPicker").value = "";
+    $("diagramFile").value = "";
+    labelMode = false;
+    $("labelModeButton").textContent = "Click-to-label: Off";
+    demoPumpOn = false;
+    demoValveRoute = 0;
+    drawDemoFlow();
+    saveState();
+    renderHistory();
+    updateSafetyGate();
+    showSafety();
+  }
+
+  document.querySelectorAll("[data-key]").forEach(el => {
+    el.addEventListener("input", saveState);
+    el.addEventListener("change", saveState);
+  });
+
+  document.querySelectorAll(".safety-row").forEach(row => {
+    const completed = row.querySelector(".completed-check");
+    const no = row.querySelector(".no-check");
+    const na = row.querySelector(".na-check");
+    const checks = [completed, no, na];
+
+    checks.forEach(check => {
+      check.addEventListener("change", () => {
+        if (check.checked) {
+          checks.forEach(other => {
+            if (other !== check) other.checked = false;
+          });
+        }
+        updateSafetyGate();
+      });
+    });
+  });
+
+  $("continueButton").addEventListener("click", () => {
+    if ($("continueButton").disabled) return;
+    gateUnlocked = true;
+    $("gateBanner").classList.add("unlocked");
+    $("gateBanner").textContent = "Checklist statuses recorded for this session. Continue in accordance with applicable site procedures.";
+    openWorkspace();
+  });
+
+  $("openHydraulicSafety").addEventListener("click", () => {
+    const guide = $("hydraulicSafetyGuide");
+    const button = $("openHydraulicSafety");
+    const opening = guide.hidden;
+    guide.hidden = !opening;
+    button.setAttribute("aria-expanded", String(opening));
+    button.textContent = opening ? "⚠ Hide Hazards & Safety" : "⚠ Hazards & Safety";
+    if (opening) {
+      guide.scrollIntoView({behavior:"smooth", block:"nearest"});
+    }
+  });
+
+  $("showSafety").addEventListener("click", showSafety);
+  $("menuButton").addEventListener("click", () => {
+    if (gateUnlocked) openWorkspace();
+    else showSafety();
+  });
+  $("newJob").addEventListener("click", startNewJob);
+  $("saveJob").addEventListener("click", () => {
+    saveState();
+    $("saveStatus").textContent = "Job notes saved locally in this browser.";
+  });
+
+  document.querySelectorAll(".workspace-tab").forEach(button => {
+    button.addEventListener("click", () => setPane(button.dataset.pane));
+  });
+
+  document.querySelectorAll(".library-item").forEach(button => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.component;
+      selectComponent(name, `${name}: selected from the component library. The library is a prototype index, not a machine parts list.`);
+    });
+  });
+
+  document.querySelectorAll(".schematic-svg .node").forEach(node => {
+    node.setAttribute("aria-pressed", "false");
+    node.addEventListener("click", () => activateSchematicNode(node));
+    node.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        activateSchematicNode(node);
+      }
+    });
+  });
+
+  function pickDiagram() {
+    if (!gateUnlocked) {
+      showSafety();
+      return;
+    }
+    $("diagramPicker").click();
+  }
+  $("chooseDiagramButton").addEventListener("click", pickDiagram);
+  $("diagramPicker").addEventListener("change", () => openDiagram($("diagramPicker").files[0]));
+  $("diagramFile").addEventListener("change", () => openDiagram($("diagramFile").files[0]));
+  $("diagramPicker").addEventListener("change", () => {
+    if ($("diagramPicker").files[0]) setPane("diagram");
+  });
+  $("diagramFile").addEventListener("change", () => {
+    if ($("diagramFile").files[0]) setPane("diagram");
+  });
+
+  $("zoomIn").addEventListener("click", () => setZoom(zoom * 1.2));
+  $("zoomOut").addEventListener("click", () => setZoom(zoom / 1.2));
+  $("zoomInBottom").addEventListener("click", () => setZoom(zoom * 1.2));
+  $("zoomOutBottom").addEventListener("click", () => setZoom(zoom / 1.2));
+  function resetView() {
+    if (selectedFileKind !== "image") return;
+    zoom = 1; panX = 0; panY = 0;
+    const viewport = $("imageCanvas");
+    const w = $("diagramStage").offsetWidth;
+    const h = $("diagramStage").offsetHeight;
+    panX = Math.max(0, (viewport.clientWidth - w) / 2);
+    panY = Math.max(0, (viewport.clientHeight - h) / 2);
+    updateDiagramTransform();
+  }
+  $("resetDiagram").addEventListener("click", resetView);
+  $("resetBottom").addEventListener("click", resetView);
+  $("clearDiagram").addEventListener("click", () => {
+    clearDiagram();
+    $("diagramPicker").value = "";
+    $("diagramFile").value = "";
+  });
+  $("clearMarkers").addEventListener("click", clearMarkers);
+
+  $("labelModeButton").addEventListener("click", () => {
+    if (selectedFileKind !== "image") {
+      $("canvasHint").textContent = "Choose an image diagram before adding labels.";
+      return;
+    }
+    labelMode = !labelMode;
+    $("labelModeButton").textContent = `Click-to-label: ${labelMode ? "On" : "Off"}`;
+  });
+
+  $("imageCanvas").addEventListener("pointerdown", event => {
+    if (selectedFileKind !== "image") return;
+    if (event.target.closest(".diagram-marker")) return;
+    if (labelMode) {
+      addMarker(event.clientX, event.clientY);
+      return;
+    }
+    dragging = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    dragOriginX = panX;
+    dragOriginY = panY;
+    $("imageCanvas").setPointerCapture(event.pointerId);
+  });
+  $("imageCanvas").addEventListener("pointermove", event => {
+    if (!dragging) return;
+    panX = dragOriginX + event.clientX - dragStartX;
+    panY = dragOriginY + event.clientY - dragStartY;
+    updateDiagramTransform();
+  });
+  $("imageCanvas").addEventListener("pointerup", () => { dragging = false; });
+  $("imageCanvas").addEventListener("pointercancel", () => { dragging = false; });
+  $("imageCanvas").addEventListener("wheel", event => {
+    if (selectedFileKind !== "image") return;
+    event.preventDefault();
+    setZoom(zoom * (event.deltaY < 0 ? 1.1 : 1 / 1.1));
+  }, {passive:false});
+
+  $("fullscreenButton").addEventListener("click", async () => {
+    const el = $("schematicPanel");
+    try {
+      if (!document.fullscreenElement) await el.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (_) {
+      $("canvasHint").textContent = "Fullscreen is not available in this browser.";
+    }
+  });
+
+  $("createHandover").addEventListener("click", () => {
+    makeSnapshot();
+    $("handoverStatus").textContent = "Handover snapshot saved locally.";
+  });
+  $("saveFaultNote").addEventListener("click", () => {
+    makeSnapshot("Fault note");
+    $("handoverStatus").textContent = "Fault note saved to local history.";
+    setPane("handover");
+  });
+  $("exportHandover").addEventListener("click", () => {
+    const record = makeSnapshot();
+    downloadJson(record);
+    $("handoverStatus").textContent = "Handover JSON exported. Use only an approved workplace transfer method.";
+  });
+  $("exportButton").addEventListener("click", () => {
+    const record = makeSnapshot();
+    downloadJson(record);
+    setPane("handover");
+  });
+  $("importHandover").addEventListener("click", () => $("importFile").click());
+  $("importFile").addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const imported = parsed?.format === "hydro-diag-record" ? parsed : null;
+      if (imported) {
+        state.handoverHistory.push(imported);
+      } else if (Array.isArray(parsed.handoverHistory)) {
+        state.handoverHistory.push(...parsed.handoverHistory);
+      } else {
+        throw new Error("Unrecognized file");
+      }
+      saveState();
+      renderHistory();
+      $("handoverStatus").textContent = "Record imported into local history. Review safety checklist for this session.";
+      gateUnlocked = false;
+      showSafety();
+    } catch (_) {
+      $("handoverStatus").textContent = "Could not import this file. Select a valid Hydro-Diag JSON export.";
+    } finally {
+      event.target.value = "";
+    }
+  });
+
+  $("searchFaults").addEventListener("click", searchHistory);
+  $("faultSearch").addEventListener("keydown", event => {
+    if (event.key === "Enter") searchHistory();
+  });
+
+  document.querySelectorAll(".toggle[disabled]").forEach(toggle => {
+    toggle.addEventListener("click", event => event.preventDefault());
+  });
+
+  // Restore the active job fields and history, but require a fresh safety review
+  // each time the app is opened.
+  document.querySelectorAll("[data-key]").forEach(el => {
+    if (Object.prototype.hasOwnProperty.call(state, el.dataset.key)) {
+      el.value = String(state[el.dataset.key] ?? "");
+    }
+  });
+  document.querySelectorAll(".safety-row").forEach(row => {
+    row.querySelector(".completed-check").checked = false;
+    row.querySelector(".no-check").checked = false;
+    row.querySelector(".na-check").checked = false;
+  });
+
+  renderHistory();
+  updateSummary();
+  updateSafetyGate();
+
+  window.addEventListener("pagehide", () => {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  });
+})();
+</script>
+</body>
+</html>
